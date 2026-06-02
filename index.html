@@ -1,0 +1,1356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Grade 5 ESL Oral Test Grader</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    .tap-target {
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .tap-target:active {
+      transform: scale(0.97);
+    }
+    /* Hide scrollbars */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- MAIN NAVIGATION APP BAR -->
+  <header class="bg-slate-900 text-white shadow-md shrink-0">
+    <div class="max-w-7xl mx-auto px-4 py-4 flex flex-wrap justify-between items-center gap-4">
+      
+      <!-- Logo -->
+      <div class="flex items-center space-x-3">
+        <div class="bg-white/10 p-2.5 rounded-xl">
+          <i class="fa-solid fa-graduation-cap text-3xl text-yellow-300"></i>
+        </div>
+        <div>
+          <h1 class="text-xl font-black tracking-tight">Grade 5 Oral Grader</h1>
+        </div>
+      </div>
+      
+      <!-- Nav Tabs -->
+      <nav class="flex space-x-1.5 bg-slate-800 p-1 rounded-xl">
+        <button id="tabBtn_workspace" onclick="switchTab('workspace')" class="px-5 py-2.5 rounded-lg text-sm font-black transition-all flex items-center gap-2 bg-indigo-600 text-white">
+          <i class="fa-solid fa-square-poll-horizontal text-base"></i> Workspace
+        </button>
+        <button id="tabBtn_roster" onclick="switchTab('roster')" class="px-5 py-2.5 rounded-lg text-sm font-black transition-all flex items-center gap-2 text-slate-300 hover:text-white">
+          <i class="fa-solid fa-users-gear text-base"></i> Setup
+        </button>
+        <button id="tabBtn_results" onclick="switchTab('results')" class="px-5 py-2.5 rounded-lg text-sm font-black transition-all flex items-center gap-2 text-slate-300 hover:text-white relative">
+          <i class="fa-solid fa-chart-line text-base"></i> Results
+          <span id="resultsCountBadge" class="hidden absolute -top-1.5 -right-1 bg-rose-500 text-white text-xs w-5 h-5 rounded-full flex items-center justify-center font-black">0</span>
+        </button>
+      </nav>
+
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main class="max-w-7xl mx-auto w-full px-4 mt-6 flex-1 flex flex-col min-h-0">
+
+    <!-- TAB 1: WORKSPACE -->
+    <div id="view_workspace" class="tab-view grid grid-cols-1 lg:grid-cols-12 gap-6 items-start flex-1">
+      
+      <!-- Roster Sidebar -->
+      <div class="lg:col-span-3 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-col h-[640px]">
+        <div class="flex justify-between items-center pb-3 border-b border-slate-100 mb-3">
+          <div>
+            <h3 class="text-xs font-black text-slate-400 uppercase tracking-wider">Class Roster</h3>
+            <p id="rosterStatsSub" class="text-xs text-slate-500 font-semibold">0 loaded</p>
+          </div>
+          <button onclick="switchTab('roster')" class="text-xs text-indigo-600 font-bold hover:underline">Setup List</button>
+        </div>
+
+        <!-- Roster scroll container -->
+        <div id="rosterListContainer" class="flex-1 overflow-y-auto space-y-1.5 pr-1 no-scrollbar">
+          <div class="text-center py-12 text-slate-400">
+            <i class="fa-solid fa-users text-4xl mb-3 block text-slate-300"></i>
+            <p class="text-xs font-bold">Roster empty.</p>
+          </div>
+        </div>
+
+        <!-- Progress block -->
+        <div class="mt-3 pt-3 border-t border-slate-100 space-y-2 text-xs">
+          <div class="flex justify-between font-bold text-slate-600">
+            <span>Overall Progress:</span>
+            <span id="rosterProgressPercent">0%</span>
+          </div>
+          <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+            <div id="rosterProgressBar" class="bg-indigo-600 h-full w-0 transition-all duration-300"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Core Grading Workspace -->
+      <div class="lg:col-span-9 flex flex-col gap-5">
+        
+        <!-- Active Student Panel -->
+        <div class="bg-slate-950 text-white rounded-2xl p-5 shadow-lg flex flex-wrap justify-between items-center gap-3">
+          <div class="flex items-center space-x-4">
+            <div class="w-14 h-14 bg-white/10 rounded-xl flex items-center justify-center font-black text-2xl text-yellow-300 border border-white/15" id="activeSeatDisplay">
+              -
+            </div>
+            <div>
+              <h2 class="text-2xl font-black text-white tracking-tight" id="activeNameDisplay">Select Student</h2>
+              <p class="text-xs text-slate-400 font-bold" id="activeClassDisplay">Class: --</p>
+            </div>
+          </div>
+
+          <!-- Live Score indicators -->
+          <div class="flex items-center space-x-3 bg-white/5 border border-white/10 px-5 py-2.5 rounded-xl">
+            <div class="text-right">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Oral Score</p>
+              <div class="flex items-baseline justify-end gap-1">
+                <span id="workspaceLiveScore" class="text-4xl font-black text-yellow-300">0</span>
+                <span class="text-xs text-slate-400">/ 100</span>
+              </div>
+            </div>
+            <div id="workspaceGradeBadge" class="bg-indigo-600 text-white px-3.5 py-1.5 rounded-lg text-sm font-black uppercase tracking-wider">
+              READY
+            </div>
+          </div>
+        </div>
+
+        <!-- Stepper Indicators -->
+        <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200 flex justify-between items-center gap-1 sm:gap-2">
+          <button onclick="goToStep(0)" id="stepBtn_0" class="flex-1 py-2.5 rounded-xl text-xs font-black transition-all border border-transparent">
+            Ready
+          </button>
+          <div class="text-slate-300 text-xs"><i class="fa-solid fa-chevron-right"></i></div>
+          
+          <button onclick="goToStep(1)" id="stepBtn_1" class="flex-1 py-2.5 rounded-xl text-xs font-black transition-all border border-transparent">
+            #1
+          </button>
+          <div class="text-slate-300 text-xs"><i class="fa-solid fa-chevron-right"></i></div>
+          
+          <button onclick="goToStep(2)" id="stepBtn_2" class="flex-1 py-2.5 rounded-xl text-xs font-black transition-all border border-transparent">
+            #2
+          </button>
+          <div class="text-slate-300 text-xs"><i class="fa-solid fa-chevron-right"></i></div>
+          
+          <button onclick="goToStep(3)" id="stepBtn_3" class="flex-1 py-2.5 rounded-xl text-xs font-black transition-all border border-transparent">
+            #3
+          </button>
+          <div class="text-slate-300 text-xs"><i class="fa-solid fa-chevron-right"></i></div>
+          
+          <button onclick="goToStep(4)" id="stepBtn_4" class="flex-1 py-2.5 rounded-xl text-xs font-black transition-all border border-transparent">
+            Delivery
+          </button>
+          <div class="text-slate-300 text-xs"><i class="fa-solid fa-chevron-right"></i></div>
+          
+          <button onclick="goToStep(5)" id="stepBtn_5" class="flex-1 py-2.5 rounded-xl text-xs font-black transition-all border border-transparent bg-indigo-50 text-indigo-700">
+            Summary
+          </button>
+        </div>
+
+        <!-- MAIN INTERACTIVE BOARD -->
+        <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-6 sm:p-8 min-h-[380px] relative flex flex-col justify-between">
+          
+          <!-- STEP 0: START GRADING SAFETY BLOCK -->
+          <div id="step_0" class="step-panel space-y-8 text-center my-auto flex flex-col justify-center items-center py-6">
+            <div class="w-20 h-20 bg-indigo-50 text-indigo-600 rounded-full flex items-center justify-center text-3xl mb-2">
+              <i class="fa-solid fa-circle-play"></i>
+            </div>
+            <div>
+              <h3 class="text-3xl font-black text-slate-800" id="startScreenTitle">Ready to Begin</h3>
+            </div>
+            
+            <!-- Timer Config Interface -->
+            <div class="flex items-center space-x-3 bg-slate-50 px-5 py-3 rounded-xl border border-slate-200">
+              <span class="text-xs font-extrabold text-slate-500 uppercase">Timer limit:</span>
+              <input type="number" id="globalTimerConfig" value="20" min="5" max="120" onchange="updateTimerSettings()"
+                     class="w-16 text-center bg-white border border-slate-300 rounded-lg text-sm font-black py-1 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+              <span class="text-xs font-bold text-slate-500">seconds</span>
+            </div>
+
+            <button onclick="startGradingAndTimer()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-black text-lg py-4 px-12 rounded-2xl shadow-xl shadow-indigo-600/20 tap-target flex items-center gap-3">
+              Start Grading <i class="fa-solid fa-chevron-right text-base"></i>
+            </button>
+          </div>
+
+          <!-- STEP 1: SET #1 -->
+          <div id="step_1" class="step-panel space-y-6 hidden">
+            <div class="flex justify-between items-center pb-4 border-b border-slate-100">
+              <div class="flex items-center space-x-3">
+                <span class="text-3xl font-black text-indigo-600">#1</span>
+                <!-- Adjustable Set Timer Badge -->
+                <div class="flex items-center space-x-1.5 bg-rose-50 text-rose-700 px-3.5 py-1.5 rounded-xl border border-rose-150 font-mono font-bold text-lg select-none">
+                  <i class="fa-regular fa-clock"></i>
+                  <span id="timerDisplay_1">20s</span>
+                </div>
+              </div>
+              <button onclick="makeSetPerfect(1)" class="text-sm font-black text-emerald-600 hover:text-emerald-800 bg-emerald-50 px-4 py-2 rounded-xl border border-emerald-100">
+                <i class="fa-solid fa-star mr-1"></i> Perfect (30/30)
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <!-- Question -->
+              <div class="p-5 bg-slate-50 rounded-2xl border border-slate-200 space-y-4">
+                <h4 class="text-xs font-black text-slate-400 uppercase tracking-wider">Question (15p)</h4>
+                <div class="space-y-4">
+                  <label class="flex items-center cursor-pointer select-none p-2 hover:bg-white rounded-xl transition-all">
+                    <input type="checkbox" id="chk_1_q1" onchange="calculateScore()" class="w-10 h-10 text-indigo-600 border-slate-300 rounded focus:ring-indigo-500 cursor-pointer">
+                    <span class="ml-4 text-lg sm:text-xl font-black text-slate-800">Whose...</span>
+                  </label>
+                  <label class="flex items-center cursor-pointer select-none p-2 hover:bg-white rounded-xl transition-all">
+                    <input type="checkbox" id="chk_1_q2" onchange="calculateScore()" class="w-10 h-10 text-indigo-600 border-slate-300 rounded focus:ring-indigo-500 cursor-pointer">
+                    <span class="ml-4 text-lg sm:text-xl font-black text-slate-800">is / are</span>
+                  </label>
+                  <label class="flex items-center cursor-pointer select-none p-2 hover:bg-white rounded-xl transition-all">
+                    <input type="checkbox" id="chk_1_q3" onchange="calculateScore()" class="w-10 h-10 text-indigo-600 border-slate-300 rounded focus:ring-indigo-500 cursor-pointer">
+                    <span class="ml-4 text-lg sm:text-xl font-black text-slate-800">Item Pronunciation</span>
+                  </label>
+                </div>
+              </div>
+
+              <!-- Answer -->
+              <div class="p-5 bg-slate-50 rounded-2xl border border-slate-200 space-y-4">
+                <h4 class="text-xs font-black text-slate-400 uppercase tracking-wider">Answer (15p)</h4>
+                <div class="space-y-4">
+                  <label class="flex items-center cursor-pointer select-none p-2 hover:bg-white rounded-xl transition-all">
+                    <input type="checkbox" id="chk_1_a1" onchange="calculateScore()" class="w-10 h-10 text-violet-600 border-slate-300 rounded focus:ring-violet-500 cursor-pointer">
+                    <span class="ml-4 text-lg sm:text-xl font-black text-slate-800">It's / They're</span>
+                  </label>
+                  <label class="flex items-center cursor-pointer select-none p-2 hover:bg-white rounded-xl transition-all">
+                    <input type="checkbox" id="chk_1_a2" onchange="calculateScore()" class="w-10 h-10 text-violet-600 border-slate-300 rounded focus:ring-violet-500 cursor-pointer">
+                    <span class="ml-4 text-lg sm:text-xl font-black text-slate-800">Possessive ending</span>
+                  </label>
+                  <label class="flex items-center cursor-pointer select-none p-2 hover:bg-white rounded-xl transition-all">
+                    <input type="checkbox" id="chk_1_a3" onchange="calculateScore()" class="w-10 h-10 text-violet-600 border-slate-300 rounded focus:ring-violet-500 cursor-pointer">
+                    <span class="ml-4 text-lg sm:text-xl font-black text-slate-800">Smooth delivery</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex justify-end pt-4">
+              <button onclick="goToStep(2)" class="bg-indigo-600 hover:bg-indigo-700 text-white font-black py-3.5 px-8 rounded-xl text-sm flex items-center gap-2 tap-target shadow-md">
+                Next Set <i class="fa-solid fa-arrow-right"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- STEP 2: SET #2 -->
+          <div id="step_2" class="step-panel space-y-6 hidden">
+            <div class="flex justify-between items-center pb-4 border-b border-slate-100">
+              <div class="flex items-center space-x-3">
+                <span class="text-3xl font-black text-indigo-600">#2</span>
+                <!-- Timer Badge -->
+                <div class="flex items-center space-x-1.5 bg-rose-50 text-rose-700 px-3.5 py-1.5 rounded-xl border border-rose-150 font-mono font-bold text-lg select-none">
+                  <i class="fa-regular fa-clock"></i>
+                  <span id="timerDisplay_2">20s</span>
+                </div>
+              </div>
+              <button onclick="makeSetPerfect(2)" class="text-sm font-black text-emerald-600 hover:text-emerald-800 bg-emerald-50 px-4 py-2 rounded-xl border border-emerald-100">
+                <i class="fa-solid fa-star mr-1"></i> Perfect (30/30)
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <!-- Question -->
+              <div class="p-5 bg-slate-50 rounded-2xl border border-slate-200 space-y-4">
+                <h4 class="text-xs font-black text-slate-400 uppercase tracking-wider">Question (15p)</h4>
+                <div class="space-y-4">
+                  <label class="flex items-center cursor-pointer select-none p-2 hover:bg-white rounded-xl transition-all">
+                    <input type="checkbox" id="chk_2_q1" onchange="calculateScore()" class="w-10 h-10 text-indigo-600 border-slate-300 rounded focus:ring-indigo-500 cursor-pointer">
+                    <span class="ml-4 text-lg sm:text-xl font-black text-slate-800">Whose...</span>
+                  </label>
+                  <label class="flex items-center cursor-pointer select-none p-2 hover:bg-white rounded-xl transition-all">
+                    <input type="checkbox" id="chk_2_q2" onchange="calculateScore()" class="w-10 h-10 text-indigo-600 border-slate-300 rounded focus:ring-indigo-500 cursor-pointer">
+                    <span class="ml-4 text-lg sm:text-xl font-black text-slate-800">is / are</span>
+                  </label>
+                  <label class="flex items-center cursor-pointer select-none p-2 hover:bg-white rounded-xl transition-all">
+                    <input type="checkbox" id="chk_2_q3" onchange="calculateScore()" class="w-10 h-10 text-indigo-600 border-slate-300 rounded focus:ring-indigo-500 cursor-pointer">
+                    <span class="ml-4 text-lg sm:text-xl font-black text-slate-800">Item Pronunciation</span>
+                  </label>
+                </div>
+              </div>
+
+              <!-- Answer -->
+              <div class="p-5 bg-slate-50 rounded-2xl border border-slate-200 space-y-4">
+                <h4 class="text-xs font-black text-slate-400 uppercase tracking-wider">Answer (15p)</h4>
+                <div class="space-y-4">
+                  <label class="flex items-center cursor-pointer select-none p-2 hover:bg-white rounded-xl transition-all">
+                    <input type="checkbox" id="chk_2_a1" onchange="calculateScore()" class="w-10 h-10 text-violet-600 border-slate-300 rounded focus:ring-violet-500 cursor-pointer">
+                    <span class="ml-4 text-lg sm:text-xl font-black text-slate-800">It's / They're</span>
+                  </label>
+                  <label class="flex items-center cursor-pointer select-none p-2 hover:bg-white rounded-xl transition-all">
+                    <input type="checkbox" id="chk_2_a2" onchange="calculateScore()" class="w-10 h-10 text-violet-600 border-slate-300 rounded focus:ring-violet-500 cursor-pointer">
+                    <span class="ml-4 text-lg sm:text-xl font-black text-slate-800">Possessive ending</span>
+                  </label>
+                  <label class="flex items-center cursor-pointer select-none p-2 hover:bg-white rounded-xl transition-all">
+                    <input type="checkbox" id="chk_2_a3" onchange="calculateScore()" class="w-10 h-10 text-violet-600 border-slate-300 rounded focus:ring-violet-500 cursor-pointer">
+                    <span class="ml-4 text-lg sm:text-xl font-black text-slate-800">Smooth delivery</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex justify-between pt-4">
+              <button onclick="goToStep(1)" class="bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold py-3.5 px-6 rounded-xl text-sm flex items-center gap-2 tap-target">
+                <i class="fa-solid fa-arrow-left"></i> Back
+              </button>
+              <button onclick="goToStep(3)" class="bg-indigo-600 hover:bg-indigo-700 text-white font-black py-3.5 px-8 rounded-xl text-sm flex items-center gap-2 tap-target shadow-md">
+                Next Set <i class="fa-solid fa-arrow-right"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- STEP 3: SET #3 -->
+          <div id="step_3" class="step-panel space-y-6 hidden">
+            <div class="flex justify-between items-center pb-4 border-b border-slate-100">
+              <div class="flex items-center space-x-3">
+                <span class="text-3xl font-black text-indigo-600">#3</span>
+                <!-- Timer Badge -->
+                <div class="flex items-center space-x-1.5 bg-rose-50 text-rose-700 px-3.5 py-1.5 rounded-xl border border-rose-150 font-mono font-bold text-lg select-none">
+                  <i class="fa-regular fa-clock"></i>
+                  <span id="timerDisplay_3">20s</span>
+                </div>
+              </div>
+              <button onclick="makeSetPerfect(3)" class="text-sm font-black text-emerald-600 hover:text-emerald-800 bg-emerald-50 px-4 py-2 rounded-xl border border-emerald-100">
+                <i class="fa-solid fa-star mr-1"></i> Perfect (30/30)
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <!-- Question -->
+              <div class="p-5 bg-slate-50 rounded-2xl border border-slate-200 space-y-4">
+                <h4 class="text-xs font-black text-slate-400 uppercase tracking-wider">Question (15p)</h4>
+                <div class="space-y-4">
+                  <label class="flex items-center cursor-pointer select-none p-2 hover:bg-white rounded-xl transition-all">
+                    <input type="checkbox" id="chk_3_q1" onchange="calculateScore()" class="w-10 h-10 text-indigo-600 border-slate-300 rounded focus:ring-indigo-500 cursor-pointer">
+                    <span class="ml-4 text-lg sm:text-xl font-black text-slate-800">Whose...</span>
+                  </label>
+                  <label class="flex items-center cursor-pointer select-none p-2 hover:bg-white rounded-xl transition-all">
+                    <input type="checkbox" id="chk_3_q2" onchange="calculateScore()" class="w-10 h-10 text-indigo-600 border-slate-300 rounded focus:ring-indigo-500 cursor-pointer">
+                    <span class="ml-4 text-lg sm:text-xl font-black text-slate-800">is / are</span>
+                  </label>
+                  <label class="flex items-center cursor-pointer select-none p-2 hover:bg-white rounded-xl transition-all">
+                    <input type="checkbox" id="chk_3_q3" onchange="calculateScore()" class="w-10 h-10 text-indigo-600 border-slate-300 rounded focus:ring-indigo-500 cursor-pointer">
+                    <span class="ml-4 text-lg sm:text-xl font-black text-slate-800">Item Pronunciation</span>
+                  </label>
+                </div>
+              </div>
+
+              <!-- Answer -->
+              <div class="p-5 bg-slate-50 rounded-2xl border border-slate-200 space-y-4">
+                <h4 class="text-xs font-black text-slate-400 uppercase tracking-wider">Answer (15p)</h4>
+                <div class="space-y-4">
+                  <label class="flex items-center cursor-pointer select-none p-2 hover:bg-white rounded-xl transition-all">
+                    <input type="checkbox" id="chk_3_a1" onchange="calculateScore()" class="w-10 h-10 text-violet-600 border-slate-300 rounded focus:ring-violet-500 cursor-pointer">
+                    <span class="ml-4 text-lg sm:text-xl font-black text-slate-800">It's / They're</span>
+                  </label>
+                  <label class="flex items-center cursor-pointer select-none p-2 hover:bg-white rounded-xl transition-all">
+                    <input type="checkbox" id="chk_3_a2" onchange="calculateScore()" class="w-10 h-10 text-violet-600 border-slate-300 rounded focus:ring-violet-500 cursor-pointer">
+                    <span class="ml-4 text-lg sm:text-xl font-black text-slate-800">Possessive ending</span>
+                  </label>
+                  <label class="flex items-center cursor-pointer select-none p-2 hover:bg-white rounded-xl transition-all">
+                    <input type="checkbox" id="chk_3_a3" onchange="calculateScore()" class="w-10 h-10 text-violet-600 border-slate-300 rounded focus:ring-violet-500 cursor-pointer">
+                    <span class="ml-4 text-lg sm:text-xl font-black text-slate-800">Smooth delivery</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex justify-between pt-4">
+              <button onclick="goToStep(2)" class="bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold py-3.5 px-6 rounded-xl text-sm flex items-center gap-2 tap-target">
+                <i class="fa-solid fa-arrow-left"></i> Back
+              </button>
+              <button onclick="goToStep(4)" class="bg-indigo-600 hover:bg-indigo-700 text-white font-black py-3.5 px-8 rounded-xl text-sm flex items-center gap-2 tap-target shadow-md">
+                Next Set <i class="fa-solid fa-arrow-right"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- STEP 4: DELIVERY -->
+          <div id="step_4" class="step-panel space-y-6 hidden">
+            <div class="flex justify-between items-center pb-4 border-b border-slate-100">
+              <span class="text-3xl font-black text-indigo-600">Delivery</span>
+              <button onclick="toggleGeneralPerfect()" class="text-sm font-black text-indigo-600 hover:text-indigo-800 bg-indigo-50 px-4 py-2 rounded-xl border border-indigo-150">
+                Full Marks (10/10)
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <label class="relative flex items-center p-6 rounded-2xl border border-slate-200 hover:border-indigo-300 bg-slate-50 hover:bg-white cursor-pointer select-none transition-all">
+                <div class="flex items-center h-8">
+                  <input type="checkbox" id="genFluency" onchange="calculateScore()" class="w-10 h-10 text-indigo-600 border-slate-300 rounded focus:ring-indigo-500">
+                </div>
+                <div class="ml-5">
+                  <span class="text-xl font-black text-slate-800">Fluency & Pronunciation (5 pts)</span>
+                </div>
+              </label>
+
+              <label class="relative flex items-center p-6 rounded-2xl border border-slate-200 hover:border-indigo-300 bg-slate-50 hover:bg-white cursor-pointer select-none transition-all">
+                <div class="flex items-center h-8">
+                  <input type="checkbox" id="genConfidence" onchange="calculateScore()" class="w-10 h-10 text-indigo-600 border-slate-300 rounded focus:ring-indigo-500">
+                </div>
+                <div class="ml-5">
+                  <span class="text-xl font-black text-slate-800">Confidence & Volume (5 pts)</span>
+                </div>
+              </label>
+            </div>
+
+            <div class="flex justify-between pt-4">
+              <button onclick="goToStep(3)" class="bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold py-3.5 px-6 rounded-xl text-sm flex items-center gap-2 tap-target">
+                <i class="fa-solid fa-arrow-left"></i> Back
+              </button>
+              <button onclick="goToStep(5)" class="bg-indigo-600 hover:bg-indigo-700 text-white font-black py-3.5 px-8 rounded-xl text-sm flex items-center gap-2 tap-target shadow-lg">
+                View Summary <i class="fa-solid fa-chart-pie"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- STEP 5: SUMMARY REPORT CARD -->
+          <div id="step_5" class="step-panel space-y-6 hidden flex flex-col justify-between h-full">
+            <div class="text-center pb-2">
+              <span class="bg-indigo-50 text-indigo-700 text-xs font-extrabold px-3 py-1 rounded-full uppercase tracking-wider">Evaluation complete</span>
+              <h3 class="text-3xl font-black text-slate-800 mt-1.5">Oral Report Card</h3>
+            </div>
+
+            <div class="bg-slate-950 text-white rounded-2xl p-6 shadow-xl relative overflow-hidden max-w-md mx-auto w-full">
+              <div class="absolute -right-8 -bottom-8 opacity-10 text-8xl">
+                <i class="fa-solid fa-trophy text-white"></i>
+              </div>
+              
+              <div class="text-center">
+                <p class="text-xs font-bold text-indigo-300 uppercase tracking-widest">Total Grade</p>
+                <div class="flex items-center justify-center space-x-1.5 mt-1">
+                  <span id="finalLiveScore" class="text-6xl font-black text-yellow-300 tracking-tight">0</span>
+                  <span class="text-indigo-400 text-2xl">/ 100</span>
+                </div>
+                
+                <!-- Dynamic calculated final grade block -->
+                <div id="finalGradeIndicator" class="mt-4 inline-block bg-white/10 px-6 py-2 rounded-full text-base font-black tracking-wider border border-white/15 text-emerald-400">
+                  Ready
+                </div>
+              </div>
+
+              <!-- Summary score points -->
+              <div class="mt-6 pt-4 border-t border-white/10 text-xs space-y-3 text-indigo-200">
+                <div class="flex justify-between items-center">
+                  <span>Sentence Set #1:</span>
+                  <span id="scoreSummary1" class="font-extrabold text-white text-sm">0/30</span>
+                </div>
+                <div class="flex justify-between items-center">
+                  <span>Sentence Set #2:</span>
+                  <span id="scoreSummary2" class="font-extrabold text-white text-sm">0/30</span>
+                </div>
+                <div class="flex justify-between items-center">
+                  <span>Sentence Set #3:</span>
+                  <span id="scoreSummary3" class="font-extrabold text-white text-sm">0/30</span>
+                </div>
+                <div class="flex justify-between items-center">
+                  <span>General Delivery:</span>
+                  <span id="scoreSummary4" class="font-extrabold text-white text-sm">0/10</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Flow Back to Step 0 Safety Screen -->
+            <div class="flex flex-col sm:flex-row gap-3 justify-center items-center max-w-md mx-auto w-full pt-4">
+              <button onclick="goToStep(4)" class="w-full sm:w-auto bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3.5 px-6 rounded-xl text-sm flex items-center justify-center gap-1.5 tap-target">
+                <i class="fa-solid fa-pen-to-square"></i> Adjust Marks
+              </button>
+              
+              <button onclick="saveCurrentStudentScore()" class="w-full sm:flex-1 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-black py-4 px-6 rounded-xl text-base shadow-lg shadow-emerald-500/10 tap-target flex items-center justify-center gap-2">
+                <i class="fa-solid fa-circle-check text-lg"></i>
+                Save & Next Student
+              </button>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+
+    <!-- TAB 2: ROSTER SETUP -->
+    <div id="view_roster" class="tab-view hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-6">
+      
+      <div class="border-b border-slate-100 pb-4">
+        <h2 class="text-xl font-black text-slate-800 flex items-center gap-2">
+          <i class="fa-solid fa-users-gear text-indigo-600"></i> Setup Student Roster
+        </h2>
+        <p class="text-sm text-slate-500 mt-1">Paste your class list here. Write one name per line.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
+        
+        <div class="md:col-span-5 space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Class Label</label>
+            <input type="text" id="rosterClassInput" placeholder="Class 501" value="Class 501"
+                   class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+          </div>
+
+          <div class="p-4 bg-indigo-50 border border-indigo-100 rounded-xl text-xs text-indigo-900 space-y-2 leading-relaxed">
+            <h3 class="font-extrabold text-indigo-950">Example list format:</h3>
+            <pre class="bg-white/80 p-2.5 rounded font-mono font-bold border border-indigo-150">
+Joy
+Leo
+Chuck
+Emily</pre>
+          </div>
+        </div>
+
+        <div class="md:col-span-7 flex flex-col space-y-3">
+          <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider">Class List:</label>
+          <textarea id="rosterRawTextArea" rows="10" placeholder="Joy&#10;Leo&#10;Chuck&#10;Emily"
+                    class="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold font-mono focus:ring-2 focus:ring-indigo-500 focus:outline-none flex-1"></textarea>
+          
+          <div class="flex gap-3 pt-2">
+            <button onclick="parseAndApplyRoster()" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-black py-4 px-6 rounded-xl text-sm shadow-md tap-target flex items-center justify-center gap-2">
+              <i class="fa-solid fa-bolt"></i> Generate Roster
+            </button>
+            <button onclick="clearRosterSetup()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-4 px-5 rounded-xl text-sm tap-target">
+              Clear
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- TAB 3: SAVED RESULTS -->
+    <div id="view_results" class="tab-view hidden bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+      
+      <!-- Table Header controls -->
+      <div class="p-5 border-b border-slate-200 flex flex-wrap justify-between items-center gap-4 bg-slate-50/50">
+        <div>
+          <h2 class="text-lg font-black text-slate-800 flex items-center gap-2">
+            <i class="fa-solid fa-database text-teal-500"></i> Saved Results Database
+          </h2>
+          <p class="text-xs text-slate-500 mt-0.5">Chronologically ordered according to the original roster input list.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="copyToClipboard()" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 border border-indigo-100 transition-all">
+            <i class="fa-solid fa-copy"></i> Copy Data
+          </button>
+          <button onclick="exportToCSV()" class="bg-teal-50 hover:bg-teal-100 text-teal-700 px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 border border-teal-100 transition-all">
+            <i class="fa-solid fa-file-csv"></i> Export CSV
+          </button>
+          <button onclick="clearSavedResults()" class="bg-rose-50 hover:bg-rose-100 text-rose-700 px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 border border-rose-100 transition-all">
+            <i class="fa-solid fa-trash-can"></i> Delete All Records
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Results Table -->
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-50 text-slate-400 text-xs font-bold uppercase tracking-wider border-b border-slate-200">
+              <th class="py-3.5 px-6">Class</th>
+              <th class="py-3.5 px-6">Seat No.</th>
+              <th class="py-3.5 px-6">Student Name</th>
+              <th class="py-3.5 px-6">Set 1 (30p)</th>
+              <th class="py-3.5 px-6">Set 2 (30p)</th>
+              <th class="py-3.5 px-6">Set 3 (30p)</th>
+              <th class="py-3.5 px-6">Delivery (10p)</th>
+              <th class="py-3.5 px-6 text-center">Final Score</th>
+              <th class="py-3.5 px-6 text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody id="resultsTableBody" class="divide-y divide-slate-100 text-sm">
+            <tr id="emptyResultsState">
+              <td colspan="9" class="py-12 text-center text-slate-400">
+                <i class="fa-solid fa-folder-open text-4xl mb-3 block text-slate-300"></i>
+                <p class="text-xs font-bold">No saved evaluation records found.</p>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- CUSTOM CONFIRMATION MODAL -->
+  <div id="confirmModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden flex items-center justify-center z-[100] p-4">
+    <div class="bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl border border-slate-200/50">
+      <h3 class="text-lg font-black text-slate-800 flex items-center gap-2">
+        <i class="fa-solid fa-triangle-exclamation text-rose-500"></i> Clear All Data?
+      </h3>
+      <p class="text-xs text-slate-500 mt-2 leading-relaxed">
+        This will permanently delete all student grades, reset the roster statuses, and clear local storage. This action cannot be undone.
+      </p>
+      <div class="flex gap-3 mt-6">
+        <button onclick="closeConfirmModal()" class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold tap-target">
+          Cancel
+        </button>
+        <button onclick="executeClearSavedResults()" class="flex-1 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-black tap-target shadow-md shadow-rose-600/10">
+          Yes, Delete All
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notification Toast Alert popups -->
+  <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white py-3.5 px-5 rounded-2xl shadow-2xl flex items-center gap-2.5 transform translate-y-24 opacity-0 transition-all duration-300 z-50">
+    <i class="fa-solid fa-circle-check text-emerald-400 text-lg" id="toastIcon"></i>
+    <span id="toastMessage" class="text-sm font-bold">Alert message here</span>
+  </div>
+
+  <script>
+    // App States (Using standard localStorage to ensure persistence across tab closure/refreshes)
+    let roster = [];
+    let activeStudentIndex = null;
+    let savedRecords = [];
+    let currentStep = 0; // Starts on Step 0 Safety start screen
+    
+    // Timer configurations
+    let countdownInterval = null;
+    let timeLimitSeconds = 20; 
+    let timerCounters = { 1: 20, 2: 20, 3: 20 };
+
+    window.onload = function() {
+      // Pull long-term local cache to keep grades completely safe
+      const cachedRoster = localStorage.getItem("grader_roster_data");
+      const cachedRecords = localStorage.getItem("saved_oral_grades");
+      
+      if (cachedRoster) {
+        roster = JSON.parse(cachedRoster);
+      } else {
+        // Load default starting lineup
+        roster = [
+          { id: 1, seatNum: 1, name: "Joy", status: "Ungraded", score: null, marks: null },
+          { id: 2, seatNum: 2, name: "Leo", status: "Ungraded", score: null, marks: null },
+          { id: 3, seatNum: 3, name: "Chuck", status: "Ungraded", score: null, marks: null },
+          { id: 4, seatNum: 4, name: "Emily", status: "Ungraded", score: null, marks: null }
+        ];
+      }
+
+      if (cachedRecords) {
+        savedRecords = JSON.parse(cachedRecords);
+      }
+
+      renderRosterList();
+      renderResultsTable();
+      updateResultsBadge();
+
+      // Find first student and ready
+      selectFirstUngradedStudent();
+      goToStep(0); 
+    };
+
+    // Synthesizer Audio alarm chime (Zero physical dependencies)
+    function playBeepSound() {
+      try {
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gainNode = audioCtx.createGain();
+        
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(880, audioCtx.currentTime); // Pitch A5
+        osc.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.15);
+        
+        gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.35);
+        
+        osc.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+        
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.35);
+      } catch (e) {
+        console.warn("Audio disabled until first window interaction.", e);
+      }
+    }
+
+    // =======================================
+    // TIMER ENGINE
+    // =======================================
+    function updateTimerSettings() {
+      const inputVal = parseInt(document.getElementById("globalTimerConfig").value);
+      if (inputVal && inputVal >= 5) {
+        timeLimitSeconds = inputVal;
+        resetAllTimers();
+        showToast(`Timer adjusted to ${timeLimitSeconds} seconds.`);
+      }
+    }
+
+    function resetAllTimers() {
+      clearInterval(countdownInterval);
+      timerCounters = { 1: timeLimitSeconds, 2: timeLimitSeconds, 3: timeLimitSeconds };
+      document.getElementById("timerDisplay_1").innerText = `${timeLimitSeconds}s`;
+      document.getElementById("timerDisplay_2").innerText = `${timeLimitSeconds}s`;
+      document.getElementById("timerDisplay_3").innerText = `${timeLimitSeconds}s`;
+    }
+
+    function startTimerForSet(setNum) {
+      clearInterval(countdownInterval);
+      timerCounters[setNum] = timeLimitSeconds;
+      
+      const display = document.getElementById(`timerDisplay_${setNum}`);
+      display.innerText = `${timerCounters[setNum]}s`;
+      display.parentElement.classList.remove("bg-red-100", "text-red-700");
+      display.parentElement.classList.add("bg-rose-50", "text-rose-700");
+
+      countdownInterval = setInterval(() => {
+        timerCounters[setNum]--;
+        display.innerText = `${timerCounters[setNum]}s`;
+
+        if (timerCounters[setNum] <= 5) {
+          display.parentElement.classList.remove("bg-rose-50", "text-rose-700");
+          display.parentElement.classList.add("bg-red-100", "text-red-700");
+        }
+
+        if (timerCounters[setNum] <= 0) {
+          clearInterval(countdownInterval);
+          playBeepSound();
+          showToast(`⚠️ Time's Up on Set #${setNum}!`, "rose-400");
+        }
+      }, 1000);
+    }
+
+    // =======================================
+    // TAB CONTROLLERS
+    // =======================================
+    function switchTab(tabName) {
+      document.querySelectorAll(".tab-view").forEach(view => view.classList.add("hidden"));
+      document.getElementById(`view_${tabName}`).classList.remove("hidden");
+
+      const tabIds = ["workspace", "roster", "results"];
+      tabIds.forEach(id => {
+        const btn = document.getElementById(`tabBtn_${id}`);
+        if (id === tabName) {
+          btn.className = "px-5 py-2.5 rounded-lg text-sm font-black transition-all flex items-center gap-2 bg-indigo-600 text-white shadow-sm";
+        } else {
+          btn.className = "px-5 py-2.5 rounded-lg text-sm font-black transition-all flex items-center gap-2 text-slate-300 hover:text-white hover:bg-slate-800";
+        }
+      });
+    }
+
+    // =======================================
+    // ROSTER MANAGER ENGINE
+    // =======================================
+    function parseAndApplyRoster() {
+      const rawText = document.getElementById("rosterRawTextArea").value.trim();
+      const classLabel = document.getElementById("rosterClassInput").value.trim() || "Class 501";
+
+      if (!rawText) {
+        showToast("⚠️ Paste some student names first!", "rose-400");
+        return;
+      }
+
+      const lines = rawText.split('\n');
+      const tempRoster = [];
+      let seatCount = 1;
+
+      lines.forEach(line => {
+        const cleanedLine = line.trim();
+        if (cleanedLine) {
+          const match = cleanedLine.match(/^(\d+)[\s.,\t]*(.*)$/);
+          let seat = seatCount;
+          let name = cleanedLine;
+
+          if (match) {
+            seat = parseInt(match[1]);
+            name = match[2].trim();
+          }
+
+          tempRoster.push({
+            id: Date.now() + Math.random(),
+            seatNum: seat,
+            name: name,
+            classLabel: classLabel,
+            status: "Ungraded",
+            score: null,
+            marks: null
+          });
+          seatCount++;
+        }
+      });
+
+      if (tempRoster.length > 0) {
+        roster = tempRoster;
+        localStorage.setItem("grader_roster_data", JSON.stringify(roster));
+        
+        renderRosterList();
+        showToast(`⚡ Loaded ${roster.length} students!`);
+        
+        activeStudentIndex = 0;
+        loadActiveStudent(0);
+        switchTab("workspace");
+      }
+    }
+
+    function clearRosterSetup() {
+      document.getElementById("rosterRawTextArea").value = "";
+      showToast("Setup text box cleared.");
+    }
+
+    function renderRosterList() {
+      const container = document.getElementById("rosterListContainer");
+      container.innerHTML = "";
+
+      if (roster.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-12 text-slate-400">
+            <i class="fa-solid fa-users text-4xl mb-3 block text-slate-300"></i>
+            <p class="text-xs font-bold">Roster empty.</p>
+          </div>
+        `;
+        document.getElementById("rosterStatsSub").innerText = "0 loaded";
+        updateRosterProgress(0, 0);
+        return;
+      }
+
+      let gradedCount = 0;
+
+      roster.forEach((student, idx) => {
+        const isSelected = idx === activeStudentIndex;
+        const isGraded = student.status === "Graded";
+        if (isGraded) gradedCount++;
+
+        let activeStyle = "border-slate-200 hover:bg-slate-50";
+        if (isSelected) {
+          activeStyle = "border-indigo-600 bg-indigo-50/50 hover:bg-indigo-50 text-indigo-900 ring-2 ring-indigo-600/10";
+        }
+
+        let badgeHtml = `<span class="bg-slate-100 text-slate-500 text-[9px] font-black px-1.5 py-0.5 rounded uppercase">Ungraded</span>`;
+        if (isGraded) {
+          let scoreColor = "bg-emerald-500 text-white";
+          if (student.score < 70) scoreColor = "bg-rose-500 text-white";
+          else if (student.score < 80) scoreColor = "bg-amber-500 text-slate-900";
+          badgeHtml = `<span class="${scoreColor} text-[10px] font-black px-1.5 py-0.5 rounded-full">${student.score}p</span>`;
+        }
+
+        const studentRow = `
+          <button onclick="selectActiveStudent(${idx})" class="w-full text-left p-2.5 rounded-xl border ${activeStyle} transition-all flex justify-between items-center select-none shrink-0">
+            <div class="flex items-center space-x-2.5">
+              <span class="text-xs font-black w-6 text-slate-400 text-center">${student.seatNum}</span>
+              <span class="text-xs font-extrabold ${isSelected ? 'text-indigo-900' : 'text-slate-700'} tracking-tight">${student.name}</span>
+            </div>
+            <div>
+              ${badgeHtml}
+            </div>
+          </button>
+        `;
+        container.innerHTML += studentRow;
+      });
+
+      document.getElementById("rosterStatsSub").innerText = `${gradedCount} / ${roster.length} Graded`;
+      updateRosterProgress(gradedCount, roster.length);
+    }
+
+    function updateRosterProgress(graded, total) {
+      const percentage = total > 0 ? Math.round((graded / total) * 100) : 0;
+      document.getElementById("rosterProgressPercent").innerText = `${percentage}%`;
+      document.getElementById("rosterProgressBar").style.width = `${percentage}%`;
+    }
+
+    function selectFirstUngradedStudent() {
+      if (roster.length === 0) return;
+      const idx = roster.findIndex(s => s.status === "Ungraded");
+      if (idx !== -1) {
+        selectActiveStudent(idx);
+      } else {
+        selectActiveStudent(0);
+      }
+    }
+
+    function selectActiveStudent(idx) {
+      activeStudentIndex = idx;
+      renderRosterList();
+      loadActiveStudent(idx);
+    }
+
+    // Load active state into workspace inputs
+    function loadActiveStudent(idx) {
+      if (roster.length === 0 || idx === null || !roster[idx]) {
+        document.getElementById("activeNameDisplay").innerText = "Select Student";
+        document.getElementById("activeSeatDisplay").innerText = "-";
+        document.getElementById("activeClassDisplay").innerText = "Class: --";
+        resetWorkspaceCheckboxes();
+        calculateScore();
+        return;
+      }
+
+      const s = roster[idx];
+      document.getElementById("activeNameDisplay").innerText = s.name;
+      document.getElementById("activeSeatDisplay").innerText = s.seatNum;
+      document.getElementById("activeClassDisplay").innerText = s.classLabel || "Class 501";
+
+      document.getElementById("startScreenTitle").innerText = `Ready to Grade ${s.name}`;
+
+      resetWorkspaceCheckboxes();
+      if (s.marks) {
+        loadStudentMarks(s.marks);
+      }
+      calculateScore();
+      goToStep(0); // SAFETY: Lock screen before grading starts
+    }
+
+    function resetWorkspaceCheckboxes() {
+      for (let i = 1; i <= 3; i++) {
+        document.getElementById(`chk_${i}_q1`).checked = false;
+        document.getElementById(`chk_${i}_q2`).checked = false;
+        document.getElementById(`chk_${i}_q3`).checked = false;
+        document.getElementById(`chk_${i}_a1`).checked = false;
+        document.getElementById(`chk_${i}_a2`).checked = false;
+        document.getElementById(`chk_${i}_a3`).checked = false;
+      }
+      document.getElementById("genFluency").checked = false;
+      document.getElementById("genConfidence").checked = false;
+      resetAllTimers();
+    }
+
+    function loadStudentMarks(marks) {
+      for (let i = 1; i <= 3; i++) {
+        document.getElementById(`chk_${i}_q1`).checked = marks.sets[i-1].q1;
+        document.getElementById(`chk_${i}_q2`).checked = marks.sets[i-1].q2;
+        document.getElementById(`chk_${i}_q3`).checked = marks.sets[i-1].q3;
+        document.getElementById(`chk_${i}_a1`).checked = marks.sets[i-1].a1;
+        document.getElementById(`chk_${i}_a2`).checked = marks.sets[i-1].a2;
+        document.getElementById(`chk_${i}_a3`).checked = marks.sets[i-1].a3;
+      }
+      document.getElementById("genFluency").checked = marks.fluency;
+      document.getElementById("genConfidence").checked = marks.confidence;
+    }
+
+    // =======================================
+    // STEP NAVIGATION CONTROLLER
+    // =======================================
+    function goToStep(stepNum) {
+      currentStep = stepNum;
+
+      // Handle clock pausing on steps without countdowns
+      if (stepNum === 0 || stepNum > 3) {
+        clearInterval(countdownInterval);
+      } else {
+        startTimerForSet(stepNum);
+      }
+
+      document.querySelectorAll(".step-panel").forEach(panel => panel.classList.add("hidden"));
+      document.getElementById(`step_${stepNum}`).classList.remove("hidden");
+
+      // Update stepper nav bar look
+      for (let i = 0; i <= 5; i++) {
+        const btn = document.getElementById(`stepBtn_${i}`);
+        if (!btn) continue;
+        
+        if (i === stepNum) {
+          btn.className = "flex-1 py-2 rounded-xl text-xs font-black bg-indigo-600 text-white shadow-sm border border-indigo-600/20";
+        } else {
+          const isDone = checkSetDoneState(i);
+          if (isDone && i < 5) {
+            btn.className = "flex-1 py-2 rounded-xl text-xs font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200/50 hover:bg-emerald-100";
+          } else {
+            btn.className = "flex-1 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200/20";
+          }
+        }
+      }
+
+      if (stepNum === 5) {
+        document.getElementById(`stepBtn_5`).className = "flex-1 py-2 rounded-xl text-xs font-black bg-yellow-400 text-indigo-950 border border-yellow-300 shadow-sm";
+      }
+    }
+
+    function checkSetDoneState(stepNum) {
+      if (stepNum === 0) return false;
+      if (stepNum === 4) {
+        return document.getElementById("genFluency").checked || document.getElementById("genConfidence").checked;
+      }
+      if (stepNum === 5) return false;
+      return document.getElementById(`chk_${stepNum}_q1`).checked ||
+             document.getElementById(`chk_${stepNum}_q2`).checked ||
+             document.getElementById(`chk_${stepNum}_q3`).checked ||
+             document.getElementById(`chk_${stepNum}_a1`).checked ||
+             document.getElementById(`chk_${stepNum}_a2`).checked ||
+             document.getElementById(`chk_${stepNum}_a3`).checked;
+    }
+
+    function startGradingAndTimer() {
+      goToStep(1);
+    }
+
+    // =======================================
+    // REAL-TIME SCORE BOARD LOGIC
+    // =======================================
+    function calculateScore() {
+      let total = 0;
+
+      for (let i = 1; i <= 3; i++) {
+        let setScore = 0;
+        const q1 = document.getElementById(`chk_${i}_q1`).checked ? 5 : 0;
+        const q2 = document.getElementById(`chk_${i}_q2`).checked ? 5 : 0;
+        const q3 = document.getElementById(`chk_${i}_q3`).checked ? 5 : 0;
+        const a1 = document.getElementById(`chk_${i}_a1`).checked ? 5 : 0;
+        const a2 = document.getElementById(`chk_${i}_a2`).checked ? 5 : 0;
+        const a3 = document.getElementById(`chk_${i}_a3`).checked ? 5 : 0;
+
+        setScore = q1 + q2 + q3 + a1 + a2 + a3;
+        total += setScore;
+
+        document.getElementById(`scoreSummary${i}`).innerText = `${setScore} / 30`;
+      }
+
+      const fluency = document.getElementById("genFluency").checked ? 5 : 0;
+      const confidence = document.getElementById("genConfidence").checked ? 5 : 0;
+      const deliveryTotal = fluency + confidence;
+      total += deliveryTotal;
+
+      document.getElementById(`scoreSummary${4}`).innerText = `${deliveryTotal} / 10`;
+
+      // Workspace live values update
+      document.getElementById("workspaceLiveScore").innerText = total;
+      document.getElementById("finalLiveScore").innerText = total;
+
+      const pBar = document.getElementById("scoreProgress");
+      if (pBar) pBar.style.width = `${total}%`;
+
+      // Live Evaluation Letter Grades Badge
+      const gradeInd = document.getElementById("workspaceGradeBadge");
+      const finalGradeInd = document.getElementById("finalGradeIndicator");
+      
+      let labelText = "READY";
+      let styleClass = "bg-slate-100 text-slate-500 px-3.5 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider";
+      let finalStyleClass = "mt-4 inline-block bg-white/10 px-5 py-2 rounded-full text-sm font-extrabold tracking-wider border border-white/15 text-slate-300";
+
+      if (total >= 90) {
+        labelText = "EXCELLENT / A+";
+        styleClass = "bg-emerald-500 text-white px-3.5 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider";
+        finalStyleClass = "mt-4 inline-block bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 px-6 py-2.5 rounded-full text-base font-black tracking-wider";
+      } else if (total >= 80) {
+        labelText = "VERY GOOD / A";
+        styleClass = "bg-teal-500 text-white px-3.5 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider";
+        finalStyleClass = "mt-4 inline-block bg-teal-500/20 border border-teal-500/30 text-teal-400 px-6 py-2.5 rounded-full text-base font-black tracking-wider";
+      } else if (total >= 70) {
+        labelText = "SATISFACTORY / B";
+        styleClass = "bg-amber-500 text-slate-900 px-3.5 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider";
+        finalStyleClass = "mt-4 inline-block bg-amber-500/20 border border-amber-500/30 text-amber-400 px-6 py-2.5 rounded-full text-base font-black tracking-wider";
+      } else if (total > 0) {
+        labelText = "NEEDS WORK / C";
+        styleClass = "bg-rose-500 text-white px-3.5 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider";
+        finalStyleClass = "mt-4 inline-block bg-rose-500/20 border border-rose-500/30 text-rose-400 px-6 py-2.5 rounded-full text-base font-black tracking-wider";
+      }
+
+      gradeInd.className = styleClass;
+      gradeInd.innerText = labelText;
+      finalGradeInd.className = finalStyleClass;
+      finalGradeInd.innerText = labelText;
+    }
+
+    function makeSetPerfect(setNum) {
+      document.getElementById(`chk_${setNum}_q1`).checked = true;
+      document.getElementById(`chk_${setNum}_q2`).checked = true;
+      document.getElementById(`chk_${setNum}_q3`).checked = true;
+      document.getElementById(`chk_${setNum}_a1`).checked = true;
+      document.getElementById(`chk_${setNum}_a2`).checked = true;
+      document.getElementById(`chk_${setNum}_a3`).checked = true;
+      calculateScore();
+      showToast(`Set #${setNum} 30 points applied!`);
+      
+      setTimeout(() => {
+        if (setNum < 3) {
+          goToStep(setNum + 1);
+        } else {
+          goToStep(4);
+        }
+      }, 300);
+    }
+
+    function toggleGeneralPerfect() {
+      document.getElementById("genFluency").checked = true;
+      document.getElementById("genConfidence").checked = true;
+      calculateScore();
+      showToast("Delivery 10/10 applied!");
+      
+      setTimeout(() => {
+        goToStep(5);
+      }, 300);
+    }
+
+    // =======================================
+    // PERSISTENT DATA SAVE ENGINE
+    // =======================================
+    function saveCurrentStudentScore() {
+      if (activeStudentIndex === null || roster.length === 0) {
+        showToast("⚠️ Select student to grade!", "rose-400");
+        return;
+      }
+
+      const activeStudent = roster[activeStudentIndex];
+      const getSetScore = (i) => {
+        let total = 0;
+        if (document.getElementById(`chk_${i}_q1`).checked) total += 5;
+        if (document.getElementById(`chk_${i}_q2`).checked) total += 5;
+        if (document.getElementById(`chk_${i}_q3`).checked) total += 5;
+        if (document.getElementById(`chk_${i}_a1`).checked) total += 5;
+        if (document.getElementById(`chk_${i}_a2`).checked) total += 5;
+        if (document.getElementById(`chk_${i}_a3`).checked) total += 5;
+        return total;
+      };
+
+      const set1 = getSetScore(1);
+      const set2 = getSetScore(2);
+      const set3 = getSetScore(3);
+      const fluency = document.getElementById("genFluency").checked ? 5 : 0;
+      const confidence = document.getElementById("genConfidence").checked ? 5 : 0;
+      const delivery = fluency + confidence;
+      const totalScore = set1 + set2 + set3 + delivery;
+
+      const marks = {
+        sets: [
+          { q1: document.getElementById(`chk_1_q1`).checked, q2: document.getElementById(`chk_1_q2`).checked, q3: document.getElementById(`chk_1_q3`).checked, a1: document.getElementById(`chk_1_a1`).checked, a2: document.getElementById(`chk_1_a2`).checked, a3: document.getElementById(`chk_1_a3`).checked },
+          { q1: document.getElementById(`chk_2_q1`).checked, q2: document.getElementById(`chk_2_q2`).checked, q3: document.getElementById(`chk_2_q3`).checked, a1: document.getElementById(`chk_2_a1`).checked, a2: document.getElementById(`chk_2_a2`).checked, a3: document.getElementById(`chk_2_a3`).checked },
+          { q1: document.getElementById(`chk_3_q1`).checked, q2: document.getElementById(`chk_3_q2`).checked, q3: document.getElementById(`chk_3_q3`).checked, a1: document.getElementById(`chk_3_a1`).checked, a2: document.getElementById(`chk_3_a2`).checked, a3: document.getElementById(`chk_3_a3`).checked }
+        ],
+        fluency: document.getElementById("genFluency").checked,
+        confidence: document.getElementById("genConfidence").checked
+      };
+
+      activeStudent.status = "Graded";
+      activeStudent.score = totalScore;
+      activeStudent.marks = marks;
+      
+      // Save roster state to local storage (Persistent across tab closes)
+      localStorage.setItem("grader_roster_data", JSON.stringify(roster));
+
+      const existingIdx = savedRecords.findIndex(r => r.studentId === activeStudent.id);
+      const record = {
+        id: Date.now(),
+        studentId: activeStudent.id,
+        class: activeStudent.classLabel || "Class 501",
+        number: Number(activeStudent.seatNum),
+        name: activeStudent.name,
+        set1: set1,
+        set2: set2,
+        set3: set3,
+        delivery: delivery,
+        total: totalScore
+      };
+
+      if (existingIdx !== -1) {
+        savedRecords[existingIdx] = record;
+      } else {
+        savedRecords.push(record); // Append to retain input sequence
+      }
+
+      // Save grades to local storage (Persistent across tab closes)
+      localStorage.setItem("saved_oral_grades", JSON.stringify(savedRecords));
+
+      renderRosterList();
+      renderResultsTable();
+      updateResultsBadge();
+
+      showToast(`📝 Saved entry for ${activeStudent.name}: ${totalScore}/100!`, "emerald-400");
+
+      // Auto-load next ungraded student candidate
+      const nextUngradedIdx = roster.findIndex((s, idx) => s.status === "Ungraded" && idx > activeStudentIndex);
+      const fallbackIdx = nextUngradedIdx !== -1 ? nextUngradedIdx : roster.findIndex(s => s.status === "Ungraded");
+
+      if (fallbackIdx !== -1) {
+        selectActiveStudent(fallbackIdx);
+      } else {
+        showToast("🎉 Excellent! All roster candidates graded!");
+        renderRosterList();
+        goToStep(0);
+      }
+    }
+
+    // Render results in chronological input list order (Sort by seatNum/order)
+    function renderResultsTable() {
+      const tbody = document.getElementById("resultsTableBody");
+      tbody.innerHTML = "";
+
+      if (savedRecords.length === 0) {
+        tbody.innerHTML = `
+          <tr id="emptyResultsState">
+            <td colspan="9" class="py-12 text-center text-slate-400">
+              <i class="fa-solid fa-folder-open text-4xl mb-3 block text-slate-300"></i>
+              <p class="text-xs font-bold">No saved evaluation records found.</p>
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      // Force chronological ordering according to how the list was input (Sort by original Seat No.)
+      const chronologicallyOrdered = [...savedRecords].sort((a, b) => Number(a.number) - Number(b.number));
+
+      chronologicallyOrdered.forEach(record => {
+        let badgeColor = "bg-slate-100 text-slate-700";
+        if (record.total >= 90) badgeColor = "bg-emerald-100 text-emerald-800 font-bold";
+        else if (record.total >= 80) badgeColor = "bg-teal-100 text-teal-800 font-bold";
+        else if (record.total >= 70) badgeColor = "bg-amber-100 text-amber-800 font-bold";
+        else if (record.total > 0) badgeColor = "bg-rose-100 text-rose-800";
+
+        const row = `
+          <tr class="hover:bg-slate-50 transition-colors">
+            <td class="py-3 px-6 font-semibold text-slate-700">${record.class}</td>
+            <td class="py-3 px-6 font-bold text-slate-400">${record.number}</td>
+            <td class="py-3 px-6 font-bold text-slate-800">${record.name}</td>
+            <td class="py-3 px-6 text-slate-500">${record.set1}/30</td>
+            <td class="py-3 px-6 text-slate-500">${record.set2}/30</td>
+            <td class="py-3 px-6 text-slate-500">${record.set3}/30</td>
+            <td class="py-3 px-6 text-slate-500">${record.delivery}/10</td>
+            <td class="py-3 px-6 text-center font-black">
+              <span class="inline-block px-3 py-1 rounded-full text-xs ${badgeColor}">
+                ${record.total} / 100
+              </span>
+            </td>
+            <td class="py-3 px-6 text-right">
+              <button onclick="deleteSingleRecord(${record.id}, ${record.studentId})" class="text-rose-500 hover:text-rose-700 p-2 rounded-xl hover:bg-rose-50">
+                <i class="fa-solid fa-trash-can"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+        tbody.innerHTML += row;
+      });
+    }
+
+    function deleteSingleRecord(recordId, studentId) {
+      savedRecords = savedRecords.filter(r => r.id !== recordId);
+      localStorage.setItem("saved_oral_grades", JSON.stringify(savedRecords));
+
+      const student = roster.find(s => s.id === studentId);
+      if (student) {
+        student.status = "Ungraded";
+        student.score = null;
+        student.marks = null;
+        localStorage.setItem("grader_roster_data", JSON.stringify(roster));
+      }
+
+      renderRosterList();
+      renderResultsTable();
+      updateResultsBadge();
+      showToast("Evaluation entry removed.");
+    }
+
+    // Modal Actions
+    function clearSavedResults() {
+      // Show Custom Modal instead of blocked confirm()
+      document.getElementById("confirmModal").classList.remove("hidden");
+    }
+
+    function closeConfirmModal() {
+      document.getElementById("confirmModal").classList.add("hidden");
+    }
+
+    // Fix Bug: Completely purge both database records AND active roster progress checks safely
+    function executeClearSavedResults() {
+      savedRecords = [];
+      localStorage.removeItem("saved_oral_grades");
+      
+      // Reset all roster candidates back to Ungraded state
+      roster.forEach(s => {
+        s.status = "Ungraded";
+        s.score = null;
+        s.marks = null;
+      });
+      localStorage.setItem("grader_roster_data", JSON.stringify(roster));
+
+      renderRosterList();
+      renderResultsTable();
+      updateResultsBadge();
+      closeConfirmModal();
+      showToast("Database and roster progress successfully reset!");
+    }
+
+    function updateResultsBadge() {
+      const badge = document.getElementById("resultsCountBadge");
+      const count = savedRecords.length;
+      if (count > 0) {
+        badge.innerText = count;
+        badge.classList.remove("hidden");
+      } else {
+        badge.classList.add("hidden");
+      }
+    }
+
+    // =======================================
+    // EXPORTS
+    // =======================================
+    function copyToClipboard() {
+      if (savedRecords.length === 0) {
+        showToast("⚠️ No data to copy!", "rose-400");
+        return;
+      }
+
+      let text = "Class\tSeat No\tName\tSet 1\tSet 2\tSet 3\tDelivery\tFinal Score\n";
+      const chronologicallyOrdered = [...savedRecords].sort((a, b) => Number(a.number) - Number(b.number));
+      chronologicallyOrdered.forEach(r => {
+        text += `${r.class}\t${r.number}\t${r.name}\t${r.set1}\t${r.set2}\t${r.set3}\t${r.delivery}\t${r.total}\n`;
+      });
+
+      const el = document.createElement('textarea');
+      el.value = text;
+      document.body.appendChild(el);
+      el.select();
+      document.execCommand('copy');
+      document.body.removeChild(el);
+
+      showToast("📋 Copied chronologically! Paste into Excel / Google Sheets.");
+    }
+
+    function exportToCSV() {
+      if (savedRecords.length === 0) {
+        showToast("⚠️ No records to export!", "rose-400");
+        return;
+      }
+
+      let csv = "\uFEFFClass,Seat Number,Name,Set 1 Score,Set 2 Score,Set 3 Score,Delivery Score,Total Score\n";
+      const chronologicallyOrdered = [...savedRecords].sort((a, b) => Number(a.number) - Number(b.number));
+      chronologicallyOrdered.forEach(r => {
+        csv += `${r.class},${r.number},"${r.name}",${r.set1},${r.set2},${r.set3},${r.delivery},${r.total}\n`;
+      });
+
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement("a");
+      const url = URL.createObjectURL(blob);
+      link.setAttribute("href", url);
+      link.setAttribute("download", `Grade5_Oral_Results.csv`);
+      link.style.visibility = 'hidden';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      showToast("📥 Exporting CSV Spreadsheet!");
+    }
+
+    function showToast(message, colorClass = "emerald-400") {
+      const toast = document.getElementById("toast");
+      const toastIcon = document.getElementById("toastIcon");
+      const msgSpan = document.getElementById("toastMessage");
+
+      msgSpan.innerText = message;
+      
+      if (colorClass.includes("rose") || colorClass.includes("yellow")) {
+        toastIcon.className = "fa-solid fa-circle-exclamation text-rose-400 text-lg";
+      } else {
+        toastIcon.className = "fa-solid fa-circle-check text-emerald-400 text-lg";
+      }
+
+      toast.className = "fixed bottom-5 right-5 bg-slate-900 text-white py-3.5 px-5 rounded-2xl shadow-2xl flex items-center gap-2 transform translate-y-0 opacity-100 transition-all duration-300 z-50";
+
+      setTimeout(() => {
+        toast.className = "fixed bottom-5 right-5 bg-slate-900 text-white py-3.5 px-5 rounded-2xl shadow-2xl flex items-center gap-2 transform translate-y-24 opacity-0 transition-all duration-300 z-50";
+      }, 2500);
+    }
+  </script>
+</body>
+</html>
